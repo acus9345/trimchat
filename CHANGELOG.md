@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. This project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- In an agent loop, where the latest turn is a tool call, trimming no longer leaves that assistant message first when the user message it works on still fits. Anthropic rejects such a history.
+- Cutting the middle out of a long text no longer leaves half an emoji, which APIs reject as invalid JSON.
+
 ## [0.1.0] - 2026-10-20
 
 ### Added

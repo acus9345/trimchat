@@ -125,6 +125,19 @@ export function fitChat<M extends ChatMessage>(messages: readonly M[], options: 
         dropped.add(g);
         tokens -= g.tokens;
       }
+      // In an agent loop the latest turn is a tool call, which keepLast protects. Bring back the
+      // user message it works on, if there's room, so the conversation still starts with one.
+      const first = conversation.find((g) => !dropped.has(g));
+      if (first && !placeholder && messages[first.start]!.role === "assistant") {
+        const opener = droppable.findLast((g) => {
+          const m = messages[g.start]!;
+          return g.start < first.start && m.role === "user" && !isToolResult(m) && tokens + g.tokens <= room;
+        });
+        if (opener) {
+          dropped.delete(opener);
+          tokens += opener.tokens;
+        }
+      }
     }
     return { dropped, tokens };
   };
@@ -208,8 +221,13 @@ function shorten(out: ChatMessage[], over: number, options: CountOptions): { cha
     // Binary search the most text (head + tail) that keeps the message within target.
     let lo = 0;
     let hi = text.length;
+    // Half an emoji (a lone surrogate) makes APIs reject the whole request, so leave it out.
     const cut = (keep: number) =>
-      keep >= text.length ? text : text.slice(0, Math.ceil(keep / 2)) + TRUNCATION_MARKER + text.slice(text.length - Math.floor(keep / 2));
+      keep >= text.length
+        ? text
+        : text.slice(0, Math.ceil(keep / 2)).replace(/[\uD800-\uDBFF]$/, "") +
+          TRUNCATION_MARKER +
+          text.slice(text.length - Math.floor(keep / 2)).replace(/^[\uDC00-\uDFFF]/, "");
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2);
       if (count(set(cut(mid))) <= target) lo = mid;

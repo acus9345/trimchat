@@ -74,6 +74,31 @@ describe("fitChat()", () => {
     assert.deepEqual(loose.messages, history.slice(1));
   });
 
+  it("keeps the user message an agent loop works on", () => {
+    const call = (id: string): ChatMessage => ({ role: "assistant", content: [{ type: "tool_use", id, name: "f", input: {} }] });
+    const result = (id: string): ChatMessage => ({ role: "user", content: [{ type: "tool_result", tool_use_id: id, content: "x ".repeat(20) }] });
+    const history = [msg("user", 5, "old"), msg("assistant", 5, "a"), msg("user", 5, "task"), call("1"), result("1"), call("2"), result("2")];
+    const r = fitChat(history, { ...words, maxTokens: 30 });
+    assert.deepEqual(r.messages, [history[2], history[5], history[6]]);
+    assert.deepEqual(r.dropped, [history[0], history[1], history[3], history[4]]);
+    assert.equal(r.tokens, countTokens(r.messages, words));
+    assert.ok(r.fits);
+    // Without room for it, the budget comes first.
+    const tight = fitChat(history, { ...words, maxTokens: 23 });
+    assert.deepEqual(tight.messages, history.slice(5));
+    assert.ok(tight.fits);
+  });
+
+  it("never cuts an emoji in half", () => {
+    for (const prefix of ["", "a", "ab", "abc"]) {
+      for (let maxTokens = 20; maxTokens < 60; maxTokens++) {
+        const r = fitChat([{ role: "user", content: prefix + "😀".repeat(200) }], { maxTokens });
+        assert.ok(r.truncated && r.fits);
+        assert.doesNotMatch(r.messages[0]!.content, /\p{Surrogate}/u, `${prefix} ${maxTokens}`);
+      }
+    }
+  });
+
   it("does not drop a leading assistant greeting when nothing was trimmed", () => {
     const history = [msg("assistant", 5), msg("user", 5)];
     assert.deepEqual(fitChat(history, { ...words, maxTokens: 10 }).messages, history);

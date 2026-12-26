@@ -105,7 +105,7 @@ The placeholder goes where the dropped messages were, and trimchat makes room fo
 | `keepFirst` | `0` | Always keep this many turns from the start. |
 | `keepLast` | `1` | Always keep this many of the latest turns. |
 | `truncate` | `true` | If dropping turns isn't enough, cut the middle out of the longest kept messages, keeping the start and the end with `[…]` between them. |
-| `ensureUserFirst` | `true` | After trimming, drop assistant messages left at the start. |
+| `ensureUserFirst` | `true` | After trimming, drop assistant messages left at the start. If `keepLast` protects the first one, as in an agent loop, the user message before it stays when it fits. |
 | `placeholder` | none | `(dropped) => message`, inserted where messages were removed. |
 | `countTokens` | estimate | `(text) => number` for exact counts. |
 | `messageOverhead` | `4` | Tokens per message for role and formatting. |
