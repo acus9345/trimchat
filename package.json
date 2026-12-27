@@ -1,6 +1,6 @@
 {
   "name": "trimchat",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Trim chat history to fit a token budget without breaking it. Drops the oldest turns first, keeps system prompts and tool call/result pairs together, and works with OpenAI, Anthropic and Vercel AI SDK messages. Zero dependencies.",
   "keywords": [
     "llm",
